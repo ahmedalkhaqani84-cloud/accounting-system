@@ -362,17 +362,33 @@ function startRealtime(){
    .on('postgres_changes',{event:'*',schema:'public',table:'payments'},()=>scheduleRealtimeRefresh('payments'))
    .subscribe((status)=>{
      const el=document.getElementById('connection');
-     if(status==='SUBSCRIBED'){el.textContent='● متصل ومتزامن';el.classList.add('ok')}
-     else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){el.textContent='● الاتصال المباشر غير متاح';el.classList.remove('ok')}
+     if(status==='SUBSCRIBED'){el.textContent='● متصل ومتزامن';el.classList.add('ok');scheduleRealtimeRefresh()}
+     else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){el.textContent='● تحديث تلقائي احتياطي';el.classList.remove('ok')}
    });
 }
-function scheduleRealtimeRefresh(changedTable){
- clearTimeout(refreshTimer);refreshTimer=setTimeout(async()=>{
-   await refreshCountsOnly();
-   if(document.getElementById('reports').classList.contains('active'))await loadReportContracts();else if(tables.includes(currentTable))await loadTable(currentTable);
-   const msg=document.getElementById('systemMessage');if(msg)msg.textContent='تم استلام تحديث جديد من قاعدة البيانات ومزامنته.';
- },450);
+let liveBusy53=false, livePending53=false;
+async function liveRefresh53(){
+ if(document.hidden || !navigator.onLine || document.getElementById('app').style.display==='none')return;
+ if(document.getElementById('modal').classList.contains('show') || document.activeElement?.matches('input,textarea,select,[contenteditable=true]'))return;
+ if(liveBusy53){livePending53=true;return;}
+ liveBusy53=true;
+ try{
+  const session=await sb.auth.getSession();if(!session.data?.session)return;
+  const page=document.querySelector('.view.active')?.id;
+  await refreshCountsOnly();
+  if(page==='home')await Promise.all([erpLoad(),a27load()]);
+  else if(tables.includes(page))await loadTable(page);
+  else if(page==='reports')await loadReportContracts();
+  else if(page==='finance')await loadFinance();
+  else if(page==='settings' && el('archiveList41')?.querySelector('article'))await loadArchive41();
+  const msg=el('systemMessage');if(msg)msg.textContent='آخر تحديث تلقائي: '+new Date().toLocaleTimeString('ar-IQ');
+ }catch(e){console.warn('Automatic refresh:',e)}finally{liveBusy53=false;if(livePending53){livePending53=false;scheduleRealtimeRefresh();}}
 }
+function scheduleRealtimeRefresh(){clearTimeout(refreshTimer);refreshTimer=setTimeout(liveRefresh53,500);}
+setInterval(liveRefresh53,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleRealtimeRefresh()});
+window.addEventListener('online',scheduleRealtimeRefresh);
+
 
 
 function renderInstallments(){let box=el('table_installments'),q=el('searchInstallments').value.trim().toLowerCase(),sel=el('installmentChoice'),old=sel.value;let cs=installmentContracts.filter(c=>[c.contract_number,c.customers?.name].some(v=>String(v??'').toLowerCase().includes(q)));sel.innerHTML=cs.map(c=>`<option value="${esc(c.id)}">${esc(c.contract_number)} — ${esc(c.customers?.name||'')}</option>`).join('');if(cs.some(c=>String(c.id)===old))sel.value=old;let c=cs.find(c=>String(c.id)===sel.value);if(!c){el('installmentSummary').innerHTML='';box.textContent='لا توجد عقود نشطة مطابقة';return;}let running=0,net=Number(c.total_amount||0)-Number(c.down_payment||0);let rows=(cache.installments||[]).filter(r=>String(r.contract_id)===String(c.id)).sort((a,b)=>Number(a.installment_number)-Number(b.installment_number)).map(r=>{running+=Number(r.paid_amount||0);let due=Date.parse(r.due_date),end=Number(r.paid_amount||0)>=Number(r.amount)&&r.payment_date?Date.parse(r.payment_date):Date.parse(new Date().toISOString().slice(0,10));return {...r,seq:r.installment_number,contract_number:c.contract_number,total:c.total_amount,balance:net-running,delay:Number.isFinite(due)?Math.max(0,Math.floor((end-due)/86400000)):'—'}});el('installmentSummary').innerHTML=[['رقم العقد',c.contract_number],['الزبون',c.customers?.name],['الهاتف',c.customers?.phone],['المادة',c.item],['سعر البيع',cash(c.total_amount)],['المقدمة',cash(c.down_payment)],['عدد الأقساط',c.installments_count],['القسط الشهري',cash(c.monthly_installment)],['المسدد من الأقساط',cash(running)],['المتبقي',cash(net-running)]].map(([k,v])=>`<div>${esc(k)}<b>${esc(v??'—')}</b></div>`).join('');box.className='registergrid';box.innerHTML=reportTable(rows,[['seq','ت'],['contract_number','رقم العقد'],['due_date','تاريخ الاستحقاق'],['payment_date','تاريخ التسديد'],['total','المبلغ الكلي'],['amount','القسط'],['paid_amount','المدفوع'],['balance','المتبقي من المبلغ الكلي'],['installment_number','رقم القسط'],['delay','أيام التأخير'],['notes','الملاحظات']]);let header=box.querySelector('thead tr');if(header){let th=document.createElement('th');th.textContent='إجراءات';header.appendChild(th)}let tr=box.querySelectorAll('tbody tr');tr.forEach((x,i)=>{x.onclick=()=>editRecord('installments',rows[i].id);x.title='اضغط لتعديل القسط';let td=x.insertCell();for(let [label,fn] of [['تسديد القسط',()=>openPayment30(null,rows[i].id)],['تعديل',()=>editRecord('installments',rows[i].id)],['حذف',()=>deleteRecord('installments',rows[i].id)]]){let b=document.createElement('button');b.className='mini';b.textContent=label;b.onclick=e=>{e.stopPropagation();fn()};td.appendChild(b)}});}
@@ -380,7 +396,7 @@ function renderInstallments(){let box=el('table_installments'),q=el('searchInsta
 let reportContracts=[];
 const el=id=>document.getElementById(id);
 const cash=v=>Number(v||0).toLocaleString('en-US',{maximumFractionDigits:2})+' د.ع';
-async function loadReportContracts(){++reportGeneration;reportContracts=[];el('reportContract').innerHTML='';el('reportOutput').textContent='جارٍ التحميل…';try{const data=await allFinanceRows('contracts','id,contract_number,customer_id,item,total_amount,down_payment,is_archived,customers!contracts_customer_classification_fkey(name,is_archived)');reportContracts=data.filter(c=>c.is_archived===false&&c.customers?.is_archived===false);filterReportContracts();await renderReport()}catch(e){el('reportOutput').textContent='تعذر تحميل العقود: '+e.message}}
+async function loadReportContracts(){const selected=el('reportContract').value;++reportGeneration;reportContracts=[];el('reportContract').innerHTML='';el('reportOutput').textContent='جارٍ التحميل…';try{const data=await allFinanceRows('contracts','id,contract_number,customer_id,item,total_amount,down_payment,is_archived,customers!contracts_customer_classification_fkey(name,is_archived)');reportContracts=data.filter(c=>c.is_archived===false&&c.customers?.is_archived===false);filterReportContracts();if(reportContracts.some(c=>String(c.id)===selected)&&Array.from(el('reportContract').options).some(o=>o.value===selected))el('reportContract').value=selected;await renderReport()}catch(e){el('reportOutput').textContent='تعذر تحميل العقود: '+e.message}}
 function filterReportContracts(){let old=el('reportContract').value,q=el('reportSearch').value.trim().toLowerCase();let rows=reportContracts.filter(c=>[c.contract_number,c.customers?.name,c.id].some(v=>String(v??'').toLowerCase().includes(q)));el('reportContract').innerHTML=rows.map(c=>`<option value="${esc(c.id)}">${esc(c.contract_number||c.id)} — ${esc(c.customers?.name||'')}</option>`).join('');if(rows.some(c=>String(c.id)===old))el('reportContract').value=old}
 function financialClass(k,v,r={},t=''){if(v==null||v===''||v==='—')return '';let n=Number(v);if(['paid_amount','payment_amount','running','total_paid'].includes(k)||(t==='payments'&&k==='amount'))return n>0?'money-paid':'';if(['balance','remaining_amount','delay','days_late','overdue_amount'].includes(k))return n>0?'money-due':n===0&&k!=='delay'?'money-paid':'';if(k==='amount'&&r.paid_amount!=null)return n>Number(r.paid_amount)?'money-due':'money-paid';return ''}function reportTable(rows,cols){return '<div class="tablewrap"><table><thead><tr>'+cols.map(c=>'<th>'+esc(c[1])+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+cols.map(c=>'<td class="'+financialClass(c[0],r[c[0]],r)+'" data-label="'+esc(c[1])+'">'+esc(c[2]?c[2](r[c[0]]):displayValue(c[0],r[c[0]]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
 function receiptDisplayNumber(r){const raw=String(r.receipt_number??'').trim().replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));const digits=raw.match(/\d+$/)?.[0]||String(r.id).replace(/\D/g,'');return digits.padStart(4,'0')}
