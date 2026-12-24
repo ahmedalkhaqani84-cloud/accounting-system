@@ -657,7 +657,7 @@ html body #app#app table tfoot :is(td,th),html body dialog table tfoot :is(td,th
 html body #app#app :is(button,summary):focus-visible,html body #app#app :is(input,select,textarea):focus-visible{outline:3px solid #285c84!important;outline-offset:2px;}
 }
 </style>
-<script id="v145version">(()=>{function update(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.parentElement.closest('script,style,textarea,input,table'))continue;if(/V144/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/V144/g,'V147')}}let queued=false;function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;update()})}new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true});schedule()})();</script>
+<script id="v145version">(()=>{function update(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.parentElement.closest('script,style,textarea,input,table'))continue;if(/V144/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/V144/g,'V148')}}let queued=false;function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;update()})}new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true});schedule()})();</script>
 
 <style id="v146compact">@media screen{
 html body #app#app :is(button,summary),html body dialog button{min-height:32px!important;padding:5px 10px!important;font-size:12px!important;line-height:1.35!important}
@@ -682,4 +682,15 @@ html body #app#app .v146bar button:nth-child(2){background:linear-gradient(#d7ed
 html body #app#app .v146bar button:nth-child(3){background:linear-gradient(#ffe0e1,#dc747c 48%,#a83a49)!important;color:#4d1520!important;border-color:#a74653!important}
 html body #app#app .v146bar button:disabled{opacity:.72!important;cursor:not-allowed!important}
 html body #app#app .v146bar button{min-width:0!important;min-height:34px!important;padding:5px!important;border-radius:999px!important}
+}</style>
+
+<style id="v148colors">@media screen{
+html body #app#app table tbody tr:nth-child(odd) td,html body dialog table tbody tr:nth-child(odd) td{background:linear-gradient(180deg,#b9e2ff 0%,#82b9e6 38%,#548dc2 100%)!important;color:#102c48!important;border-color:#6699c5!important;text-shadow:none!important}
+html body #app#app table tbody tr:nth-child(even) td,html body dialog table tbody tr:nth-child(even) td{background:linear-gradient(180deg,#e0cfff 0%,#bda3e5 38%,#9475c7 100%)!important;color:#24143f!important;border-color:#a38acb!important;text-shadow:none!important}
+html body #app#app table tbody tr.v146selected td{background:linear-gradient(#a6e5d0,#56b89b)!important;color:#102e26!important}
+html body #app#app .v146bar button:nth-child(1){background:linear-gradient(#4dc980,#16854a 45%,#075a30)!important;color:white!important;border-color:#08753c!important}
+html body #app#app .v146bar button:nth-child(2){background:linear-gradient(#56a8ef,#1765b4 45%,#10457f)!important;color:white!important;border-color:#145a9c!important}
+html body #app#app .v146bar button:nth-child(3){background:linear-gradient(#f77580,#b52d40 45%,#801c2c)!important;color:white!important;border-color:#a62939!important}
+html body #app#app .v146bar button{font-weight:700!important;text-shadow:0 1px 2px #0007!important;box-shadow:inset 0 2px 2px #ffffff99,0 3px 0 #38536b55!important}
+html body #app#app .v146bar button:disabled{opacity:.88!important;cursor:not-allowed!important;border-style:dashed!important}
 }</style>
